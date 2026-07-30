@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Gallery - Polygon Workshop</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0b0e17;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0b0e17;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #2a2f45;
+            border-top-color: #6c5ce7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #loading-screen p {
+            margin-top: 20px;
+            color: #8a8fa8;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+
+        #ui-overlay {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(11, 14, 23, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 18px 32px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+            user-select: none;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+        }
+
+        #ui-overlay h2 {
+            font-size: 22px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        #ui-overlay p {
+            font-size: 14px;
+            color: #b0b5cc;
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        #ui-overlay .highlight {
+            color: #fd79a8;
+            -webkit-text-fill-color: #fd79a8;
+            font-weight: 500;
+        }
+
+        /* Instruction hint */
+        #hint {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            padding: 10px 24px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 14px;
+            color: #b0b5cc;
+            z-index: 10;
+            pointer-events: none;
+            user-select: none;
+            text-align: center;
+        }
+
+        #hint span {
+            color: #fd79a8;
+            font-weight: 500;
+        }
+
+        @media (max-width: 600px) {
+            #ui-overlay {
+                padding: 14px 20px;
+                bottom: 20px;
+                width: 90%;
+                border-radius: 28px;
+            }
+            #ui-overlay h2 {
+                font-size: 17px;
+            }
+            #ui-overlay p {
+                font-size: 12px;
+            }
+            #hint {
+                font-size: 11px;
+                padding: 8px 16px;
+                top: 20px;
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <p>Loading 3D scene...</p>
+    </div>
+
+    <div id="hint">
+        🖱️ <span>Drag</span> your mouse to rotate the shapes
+    </div>
+
+    <div id="ui-overlay">
+        <h2>3D Polygon Gallery</h2>
+        <p>Three.js Workshop — <span class="highlight">2 Shapes</span> + <span class="highlight">Texture</span></p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+    </script>
+
+    <script>
+        // Scene setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0e17);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 2, 8);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: false
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        document.body.appendChild(renderer.domElement);
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0x404060, 0.5);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xffeedd, 1.2);
+        mainLight.position.set(5, 8, 4);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 1024;
+        mainLight.shadow.mapSize.height = 1024;
+        mainLight.shadow.bias = -0.001;
+        scene.add(mainLight);
+
+        const backLight = new THREE.DirectionalLight(0x4488ff, 0.6);
+        backLight.position.set(-3, 1, -5);
+        scene.add(backLight);
+
+        const fillLight = new THREE.PointLight(0xff8844, 0.4);
+        fillLight.position.set(-2, 0, 3);
+        scene.add(fillLight);
+
+        // Create texture using Canvas
+        function createGradientTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+            gradient.addColorStop(0, '#6c5ce7');
+            gradient.addColorStop(0.5, '#fd79a8');
+            gradient.addColorStop(1, '#fdcb6e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 3;
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(512, 512);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(512, 0);
+            ctx.lineTo(0, 512);
+            ctx.stroke();
+
+            for (let r = 60; r < 300; r += 50) {
+                ctx.beginPath();
+                ctx.arc(256, 256, r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255,255,255,${0.1 + (r / 500) * 0.2})`;
+                ctx.stroke();
+            }
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createCheckerTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, 256, 256);
+
+            const size = 32;
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if ((row + col) % 2 === 0) {
+                        ctx.fillStyle = '#6c5ce7';
+                    } else {
+                        ctx.fillStyle = '#fd79a8';
+                    }
+                    ctx.fillRect(col * size, row * size, size, size);
+                }
+            }
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const gradientTexture = createGradientTexture();
+        const checkerTexture = createCheckerTexture();
+
+        // Create a group to hold both shapes (so they rotate together)
+        const shapeGroup = new THREE.Group();
+        scene.add(shapeGroup);
+
+        // Shape 1: Simple Cube (easier to see rotation)
+        const cubeGeometry = new THREE.BoxGeometry(1.2, 1.2, 1.2);
+        const cubeMaterial = new THREE.MeshStandardMaterial({
+            map: gradientTexture,
+            roughness: 0.3,
+            metalness: 0.1,
+            emissive: new THREE.Color(0x221133),
+            emissiveIntensity: 0.05,
+        });
+        const cube = new THREE.Mesh(cubeGeometry, cubeMaterial);
+        cube.castShadow = true;
+        cube.receiveShadow = true;
+        cube.position.set(-1.5, 0.2, 0);
+        shapeGroup.add(cube);
+
+        // Shape 2: Simple Sphere
+        const sphereGeometry = new THREE.SphereGeometry(0.9, 32, 32);
+        const sphereMaterial = new THREE.MeshStandardMaterial({
+            map: checkerTexture,
+            roughness: 0.4,
+            metalness: 0.2,
+            emissive: new THREE.Color(0x331144),
+            emissiveIntensity: 0.05,
+        });
+        const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+        sphere.castShadow = true;
+        sphere.receiveShadow = true;
+        sphere.position.set(1.5, 0.0, 0.3);
+        shapeGroup.add(sphere);
+
+        // Ground for shadows
+        const groundGeometry = new THREE.PlaneGeometry(10, 10);
+        const groundMaterial = new THREE.ShadowMaterial({
+            opacity: 0.4,
+            color: 0x000000
+        });
+        const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.9;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Background stars
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 500;
+        const positions = new Float32Array(starsCount * 3);
+        for (let i = 0; i < starsCount * 3; i++) {
+            positions[i] = (Math.random() - 0.5) * 60;
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+        const starsMaterial = new THREE.PointsMaterial({
+            color: 0x8888ff,
+            size: 0.07,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+        const stars = new THREE.Points(starsGeometry, starsMaterial);
+        stars.position.y = 2;
+        scene.add(stars);
+
+        // ============================================
+        // MOUSE DRAG ROTATION
+        // ============================================
+
+        let isDragging = false;
+        let previousMouseX = 0;
+        let previousMouseY = 0;
+        let rotationX = 0;
+        let rotationY = 0;
+
+        renderer.domElement.addEventListener('mousedown', function(event) {
+            isDragging = true;
+            previousMouseX = event.clientX;
+            previousMouseY = event.clientY;
+        });
+
+        window.addEventListener('mouseup', function() {
+            isDragging = false;
+        });
+
+        window.addEventListener('mousemove', function(event) {
+            if (!isDragging) return;
+
+            const deltaX = event.clientX - previousMouseX;
+            const deltaY = event.clientY - previousMouseY;
+
+            // Rotate the group horizontally and vertically
+            rotationY += deltaX * 0.008;
+            rotationX += deltaY * 0.008;
+
+            // Limit vertical rotation to avoid flipping
+            rotationX = Math.max(-1.5, Math.min(1.5, rotationX));
+
+            shapeGroup.rotation.x = rotationX;
+            shapeGroup.rotation.y = rotationY;
+
+            previousMouseX = event.clientX;
+            previousMouseY = event.clientY;
+        });
+
+        // Touch support for mobile
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        renderer.domElement.addEventListener('touchstart', function(event) {
+            const touch = event.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchmove', function(event) {
+            const touch = event.touches[0];
+            const deltaX = touch.clientX - touchStartX;
+            const deltaY = touch.clientY - touchStartY;
+
+            rotationY += deltaX * 0.008;
+            rotationX += deltaY * 0.008;
+            rotationX = Math.max(-1.5, Math.min(1.5, rotationX));
+
+            shapeGroup.rotation.x = rotationX;
+            shapeGroup.rotation.y = rotationY;
+
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+        }, { passive: true });
+
+        // ============================================
+        // ANIMATION LOOP
+        // ============================================
+
+        function animate() {
+            // Stars slowly rotate on their own
+            stars.rotation.y += 0.0003;
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        // Window resize handler
+        window.addEventListener('resize', function() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        });
+
+        // Hide loading screen
+        setTimeout(function() {
+            document.getElementById('loading-screen').classList.add('hidden');
+        }, 600);
+
+        // Start animation
+        animate();
+    </script>
+</body>
+</html>
