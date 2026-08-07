@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+    <head>
+    </head>
+    <body>
+        <h1>Daily life tasks</h1>
+        <p id="demo">Physics homework</p>
+        <button type="button" onclick='document.getElementById("demo").innerHTML = "Done"'>Click me</button>
+         <h2>My Tasks:</h2>
+    <ul>
+        <li> Physics homework (Very important)</li>
+        <li> Math assignment (Already done)</li>
+        <li> Read a book (Still pending)</li>
+        <li> Project (Due today!)</li>
+    </ul>
+
+    <label for="taskprogress">Task progress:</label>
+    <progress id="taskprogress" max="100" value="70">70%</progress>
+
+    <details>
+        <summary>Details</summary>
+        Important<br>
+        Done<br>
+        Pending<br>
+        Due today<br>
+        You can be the best by following your tasks list.
+    </details>
+
+    <script>
+        function markAsDone() {
+            document.getElementById("demo").innerHTML = "Done ✓";
+        }
+    </script>
+</body>
+</html>
